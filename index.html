@@ -1,0 +1,1223 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>nSuns 5/3/1 Tracker</title>
+<style>
+:root {
+  --bg: #1a1a2e;
+  --surface: #16213e;
+  --card: #0f3460;
+  --accent: #e94560;
+  --accent2: #533483;
+  --text: #eee;
+  --text-dim: #aaa;
+  --success: #4ecca3;
+  --warning: #f5a623;
+  --input-bg: #1a1a3e;
+  --border: #2a2a4e;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  padding-bottom: 70px;
+}
+.header {
+  background: linear-gradient(135deg, var(--card), var(--accent2));
+  padding: 16px 20px;
+  text-align: center;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+}
+.header h1 { font-size: 1.3em; font-weight: 700; letter-spacing: 1px; }
+.header .subtitle { font-size: 0.75em; color: var(--text-dim); margin-top: 2px; }
+.tab-bar {
+  display: flex;
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  z-index: 100;
+  box-shadow: 0 -2px 10px rgba(0,0,0,0.3);
+}
+.tab-btn {
+  flex: 1;
+  padding: 10px 4px;
+  text-align: center;
+  background: none;
+  border: none;
+  color: var(--text-dim);
+  font-size: 0.7em;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.tab-btn.active { color: var(--accent); border-top: 2px solid var(--accent); }
+.tab-btn svg { display: block; margin: 0 auto 3px; width: 22px; height: 22px; }
+.tab-content { display: none; padding: 16px; max-width: 600px; margin: 0 auto; }
+.tab-content.active { display: block; }
+
+/* Cards */
+.card {
+  background: var(--surface);
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 12px;
+  border: 1px solid var(--border);
+}
+.card-title {
+  font-size: 0.85em;
+  font-weight: 600;
+  color: var(--accent);
+  margin-bottom: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.card-title-lg {
+  font-size: 1.1em;
+  font-weight: 700;
+  margin-bottom: 12px;
+}
+
+/* TM Display */
+.tm-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+.tm-item {
+  text-align: center;
+  background: var(--card);
+  border-radius: 8px;
+  padding: 10px 6px;
+}
+.tm-item .label { font-size: 0.7em; color: var(--text-dim); margin-bottom: 4px; }
+.tm-item .value { font-size: 1.2em; font-weight: 700; color: var(--success); }
+
+/* Day sections */
+.day-section {
+  background: var(--surface);
+  border-radius: 12px;
+  margin-bottom: 12px;
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+.day-header {
+  background: linear-gradient(135deg, var(--card), var(--accent2));
+  padding: 12px 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  cursor: pointer;
+}
+.day-header h3 { font-size: 0.95em; }
+.day-header .accessory { font-size: 0.7em; color: var(--text-dim); }
+.day-body { padding: 12px; }
+.day-body.collapsed { display: none; }
+.exercise-block { margin-bottom: 12px; }
+.exercise-block:last-child { margin-bottom: 0; }
+.exercise-name {
+  font-size: 0.8em;
+  font-weight: 600;
+  color: var(--warning);
+  margin-bottom: 6px;
+}
+.sets-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.set-chip {
+  background: var(--card);
+  border-radius: 6px;
+  padding: 6px 8px;
+  text-align: center;
+  min-width: 52px;
+  font-size: 0.75em;
+  position: relative;
+}
+.set-chip .weight { font-weight: 700; color: var(--text); }
+.set-chip .reps { color: var(--text-dim); font-size: 0.85em; }
+.set-chip.amrap { border: 1px solid var(--accent); }
+.set-chip.amrap .reps { color: var(--accent); }
+
+/* Accessory */
+.accessory-block { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+.accessory-row {
+  display: flex;
+  align-items: center;
+  padding: 6px 0;
+  font-size: 0.8em;
+  gap: 8px;
+}
+.accessory-row .name { flex: 1; }
+.accessory-row .detail { color: var(--text-dim); font-size: 0.85em; }
+.accessory-row .tag {
+  font-size: 0.7em;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--accent2);
+}
+
+/* Forms */
+.form-group { margin-bottom: 14px; }
+.form-label { font-size: 0.8em; color: var(--text-dim); margin-bottom: 4px; display: block; }
+.form-input, .form-select {
+  width: 100%;
+  padding: 10px 12px;
+  background: var(--input-bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  font-size: 0.9em;
+  outline: none;
+}
+.form-input:focus, .form-select:focus { border-color: var(--accent); }
+.form-select option { background: var(--surface); }
+.form-row { display: flex; gap: 10px; }
+.form-row > * { flex: 1; }
+.btn {
+  padding: 10px 20px;
+  border: none;
+  border-radius: 8px;
+  font-size: 0.85em;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.btn-primary { background: var(--accent); color: #fff; }
+.btn-primary:hover { opacity: 0.9; }
+.btn-success { background: var(--success); color: #000; }
+.btn-outline {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+}
+.btn-sm { padding: 6px 12px; font-size: 0.75em; }
+
+/* Log */
+.log-week {
+  background: var(--surface);
+  border-radius: 12px;
+  padding: 14px;
+  margin-bottom: 10px;
+  border: 1px solid var(--border);
+}
+.log-week.current { border-color: var(--accent); }
+.log-week.deload { border-color: var(--warning); }
+.log-week-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+.log-week-header .date { font-size: 0.85em; font-weight: 600; }
+.log-week-header .week-badge {
+  font-size: 0.7em;
+  padding: 3px 8px;
+  border-radius: 12px;
+  background: var(--card);
+}
+.log-week-header .deload-badge {
+  background: var(--warning);
+  color: #000;
+  font-weight: 700;
+}
+.log-lifts {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+.log-lift {
+  background: var(--card);
+  border-radius: 8px;
+  padding: 10px;
+}
+.log-lift .name { font-size: 0.7em; color: var(--text-dim); margin-bottom: 4px; }
+.log-lift .tm { font-size: 1em; font-weight: 700; }
+.log-lift .reps-input {
+  width: 50px;
+  margin-top: 4px;
+  padding: 4px 6px;
+  background: var(--input-bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  font-size: 0.85em;
+  text-align: center;
+}
+.log-lift .reps-label { font-size: 0.65em; color: var(--text-dim); margin-top: 2px; }
+.log-lift .reps-input:focus { border-color: var(--accent); outline: none; }
+.log-comment {
+  margin-top: 8px;
+  width: 100%;
+  padding: 6px 10px;
+  background: var(--input-bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  font-size: 0.8em;
+}
+
+/* Macro */
+.macro-result {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin-top: 10px;
+}
+.macro-item {
+  background: var(--card);
+  border-radius: 8px;
+  padding: 10px;
+  text-align: center;
+}
+.macro-item .label { font-size: 0.7em; color: var(--text-dim); }
+.macro-item .value { font-size: 1.1em; font-weight: 700; margin-top: 2px; }
+.macro-item .value.cal { color: var(--accent); }
+.macro-item .value.pro { color: var(--success); }
+.macro-item .value.fat { color: var(--warning); }
+.macro-item .value.carb { color: #7ec8e3; }
+
+.divider { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
+
+/* Toggle */
+.toggle-group {
+  display: flex;
+  background: var(--input-bg);
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+}
+.toggle-btn {
+  flex: 1;
+  padding: 8px;
+  text-align: center;
+  background: none;
+  border: none;
+  color: var(--text-dim);
+  font-size: 0.8em;
+  cursor: pointer;
+}
+.toggle-btn.active { background: var(--accent); color: #fff; font-weight: 600; }
+
+/* Plate calculator */
+.plate-modal {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.7);
+  z-index: 200;
+  justify-content: center;
+  align-items: center;
+}
+.plate-modal.show { display: flex; }
+.plate-modal-content {
+  background: var(--surface);
+  border-radius: 16px;
+  padding: 24px;
+  width: 90%;
+  max-width: 360px;
+  border: 1px solid var(--border);
+}
+.plate-list { margin-top: 12px; }
+.plate-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 0;
+  font-size: 0.9em;
+  border-bottom: 1px solid var(--border);
+}
+
+/* Unit badge */
+.unit-badge {
+  font-size: 0.65em;
+  color: var(--text-dim);
+  font-weight: 400;
+}
+
+@media (min-width: 500px) {
+  .sets-grid { gap: 6px; }
+  .set-chip { min-width: 58px; }
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>nSuns 5/3/1</h1>
+  <div class="subtitle">Advanced Strength Training Tracker</div>
+</div>
+
+<!-- Tab Contents -->
+<div id="tab-routine" class="tab-content active"></div>
+<div id="tab-log" class="tab-content"></div>
+<div id="tab-settings" class="tab-content"></div>
+<div id="tab-macro" class="tab-content"></div>
+
+<!-- Tab Bar -->
+<div class="tab-bar">
+  <button class="tab-btn active" data-tab="routine">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 4v16M18 4v16M6 12h12M2 8h4M18 8h4M2 16h4M18 16h4"/></svg>
+    Routine
+  </button>
+  <button class="tab-btn" data-tab="log">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+    Log
+  </button>
+  <button class="tab-btn" data-tab="settings">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    Settings
+  </button>
+  <button class="tab-btn" data-tab="macro">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
+    Macro
+  </button>
+</div>
+
+<!-- Plate Calculator Modal -->
+<div class="plate-modal" id="plateModal">
+  <div class="plate-modal-content">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <h3 style="font-size:1em">Plate Calculator</h3>
+      <button class="btn btn-sm btn-outline" onclick="document.getElementById('plateModal').classList.remove('show')">X</button>
+    </div>
+    <div style="margin-top:8px;font-size:0.85em;color:var(--text-dim)">Target: <span id="plateTarget" style="color:var(--accent);font-weight:700"></span></div>
+    <div id="plateList" class="plate-list"></div>
+  </div>
+</div>
+
+<script>
+// ========== STATE ==========
+const DEFAULT_STATE = {
+  unit: 'Lbs',
+  routine: '5 Day',
+  progressSmallMin: 3,
+  progressSmallMax: 5,
+  progressBigMin: 6,
+  trainingMax: { bench: 330, ohp: 195, deadlift: 420, squat: 335 },
+  log: [],
+  accessories: {
+    Monday: [
+      { name: 'Low cable row', sets: 4, reps: 12, pushPull: 'Pull' },
+      { name: 'Cable pulldown', sets: 4, reps: 12, pushPull: 'Pull' },
+      { name: 'Face pulls', sets: 3, reps: 15, pushPull: 'Pull' },
+      { name: 'Hammer curls', sets: 2, reps: 12, pushPull: 'Pull' },
+    ],
+    Tuesday: [
+      { name: 'Bulgarian split squat', sets: 3, reps: 12, pushPull: 'Push' },
+      { name: 'KB swings', sets: 3, reps: 12, pushPull: 'Pull' },
+      { name: 'Hanging leg raises', sets: 3, reps: 12, pushPull: '' },
+    ],
+    Wednesday: [
+      { name: 'Weighted pullups', sets: 5, reps: 5, pushPull: 'Pull' },
+      { name: 'Cable rear delt fly', sets: 3, reps: 15, pushPull: 'Pull' },
+      { name: 'Close grip cable pulldown', sets: 4, reps: 12, pushPull: 'Pull' },
+      { name: 'Hammer curls', sets: 2, reps: 12, pushPull: 'Pull' },
+    ],
+    Thursday: [
+      { name: 'Laying leg curl', sets: 3, reps: 12, pushPull: 'Pull' },
+      { name: 'Cable ab crunch', sets: 3, reps: 15, pushPull: '' },
+    ],
+    Friday: [
+      { name: 'T bar row', sets: 5, reps: 5, pushPull: 'Pull' },
+      { name: 'Cable low row', sets: 3, reps: 12, pushPull: 'Pull' },
+      { name: 'Weighted dips', sets: 3, reps: 12, pushPull: 'Push' },
+      { name: 'Hammer curls', sets: 2, reps: 12, pushPull: 'Pull' },
+    ],
+    Saturday: [],
+  },
+  macro: {
+    bodyFatPct: 20, weight: 191, activityMultiplier: 1.5,
+    cutWeeklyLoss: 1, cutFatPerLb: 0.5, cutProteinPerLb: 1.0,
+    cutCycleDays: 5, cutCyclePct: 30, cutCycleFatPct: 30,
+    bulkMonthlyGain: 2, bulkFatPct: 25, bulkProteinPerLb: 1.0,
+    bulkCycleDays: 5, bulkCyclePct: 20, bulkCycleFatPct: 40,
+  }
+};
+
+let state;
+function loadState() {
+  try {
+    const s = JSON.parse(localStorage.getItem('nsuns_state'));
+    if (s) { state = { ...DEFAULT_STATE, ...s, trainingMax: { ...DEFAULT_STATE.trainingMax, ...(s.trainingMax || {}) }, macro: { ...DEFAULT_STATE.macro, ...(s.macro || {}) } }; return; }
+  } catch(e) {}
+  state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+}
+function saveState() { localStorage.setItem('nsuns_state', JSON.stringify(state)); }
+loadState();
+
+// ========== UTILS ==========
+const roundInc = () => state.unit === 'Lbs' ? 5 : 2.5;
+const mround = (val, inc) => Math.round(val / inc) * inc;
+const unitLabel = () => state.unit === 'Lbs' ? 'lbs' : 'kg';
+const routineCode = () => ({ '4 Day': 1, '5 Day': 2, '6 Day Squat': 3, '6 Day Deadlift': 4 }[state.routine] || 2);
+
+// ========== ROUTINE GENERATION ==========
+function generateRoutine() {
+  const rc = routineCode();
+  const inc = roundInc();
+  const tm = state.trainingMax;
+  const days = [];
+
+  // Monday: Bench (T1) + OHP (T2)
+  days.push({
+    day: 'Monday',
+    exercises: [
+      { name: 'Bench', sets: [
+        { w: mround(tm.bench * 0.65, inc), r: 8 },
+        { w: mround(tm.bench * 0.75, inc), r: 6 },
+        { w: mround(tm.bench * 0.85, inc), r: 4 },
+        { w: mround(tm.bench * 0.85, inc), r: 4 },
+        { w: mround(tm.bench * 0.85, inc), r: 4 },
+        { w: mround(tm.bench * 0.80, inc), r: 5 },
+        { w: mround(tm.bench * 0.75, inc), r: 6 },
+        { w: mround(tm.bench * 0.70, inc), r: 7 },
+        { w: mround(tm.bench * 0.65, inc), r: '8+', amrap: true },
+      ]},
+      { name: 'OHP', sets: [
+        { w: mround(tm.ohp * 0.50, inc), r: 6 },
+        { w: mround(tm.ohp * 0.60, inc), r: 5 },
+        { w: mround(tm.ohp * 0.70, inc), r: 3 },
+        { w: mround(tm.ohp * 0.70, inc), r: 5 },
+        { w: mround(tm.ohp * 0.70, inc), r: 7 },
+        { w: mround(tm.ohp * 0.70, inc), r: 4 },
+        { w: mround(tm.ohp * 0.70, inc), r: 6 },
+        { w: mround(tm.ohp * 0.70, inc), r: 8 },
+      ]},
+    ],
+    accessory: rc === 1 ? 'Arms, Other' : 'Back, Chest, Shoulders, Arms'
+  });
+
+  // Tuesday: Squat/Deadlift (T1) + Sumo Dead/Front Squat (T2)
+  const tueT1isSquat = rc !== 4;
+  const tueT1tm = tueT1isSquat ? tm.squat : tm.deadlift;
+  const tueT2tm = tueT1isSquat ? tm.deadlift : tm.squat;
+  const tueT1name = tueT1isSquat ? 'Squat' : 'Deadlift';
+  const tueT2name = tueT1isSquat ? 'Sumo Deadlift' : 'Front Squat';
+  const tueBackoff = rc === 4 ? 3 : 5;
+
+  days.push({
+    day: 'Tuesday',
+    exercises: [
+      { name: tueT1name, sets: [
+        { w: mround(tueT1tm * 0.75, inc), r: 5 },
+        { w: mround(tueT1tm * 0.85, inc), r: 3 },
+        { w: mround(tueT1tm * 0.95, inc), r: '1+', amrap: true },
+        { w: mround(tueT1tm * 0.90, inc), r: 3 },
+        { w: mround(tueT1tm * 0.85, inc), r: 3 },
+        { w: mround(tueT1tm * 0.80, inc), r: 3 },
+        { w: mround(tueT1tm * 0.75, inc), r: tueBackoff },
+        { w: mround(tueT1tm * 0.70, inc), r: tueBackoff },
+        { w: mround(tueT1tm * 0.65, inc), r: tueBackoff },
+      ]},
+      { name: tueT2name, sets: (() => {
+        const t2pcts = tueT1isSquat
+          ? [0.50, 0.60, 0.70, 0.70, 0.70, 0.70, 0.70, 0.70]
+          : [0.35, 0.45, 0.55, 0.55, 0.55, 0.55, 0.55, 0.55];
+        const t2reps = [5, 5, 3, 5, 7, 4, 6, 8];
+        return t2pcts.map((p, i) => ({ w: mround(tueT2tm * p, inc), r: t2reps[i] }));
+      })()},
+    ],
+    accessory: rc === 4 ? 'Back, Abs' : 'Legs, Abs'
+  });
+
+  // Wednesday/Thursday: OHP/Bench (T1) + Incline Bench/CG Bench (T2)
+  const wedDay = rc === 1 ? 'Thursday' : 'Wednesday';
+  const wedT1name = rc === 1 ? 'Bench' : 'OHP';
+  const wedT1tm = rc === 1 ? tm.bench : tm.ohp;
+  const wedT2name = rc === 1 ? 'C.G. Bench' : 'Incline Bench';
+  const wedBackoff = rc === 1 ? 3 : 5;
+
+  days.push({
+    day: wedDay,
+    exercises: [
+      { name: wedT1name, sets: [
+        { w: mround(wedT1tm * 0.75, inc), r: 5 },
+        { w: mround(wedT1tm * 0.85, inc), r: 3 },
+        { w: mround(wedT1tm * 0.95, inc), r: '1+', amrap: true },
+        { w: mround(wedT1tm * 0.90, inc), r: 3 },
+        { w: mround(wedT1tm * 0.85, inc), r: rc === 1 ? 5 : 3 },
+        { w: mround(wedT1tm * 0.80, inc), r: 3 },
+        { w: mround(wedT1tm * 0.75, inc), r: 5 },
+        { w: mround(wedT1tm * 0.70, inc), r: wedBackoff },
+        { w: mround(wedT1tm * 0.65, inc), r: 5 },
+      ]},
+      { name: wedT2name, sets: [
+        { w: mround(tm.bench * 0.40, inc), r: 6 },
+        { w: mround(tm.bench * 0.50, inc), r: 5 },
+        { w: mround(tm.bench * 0.60, inc), r: 3 },
+        { w: mround(tm.bench * 0.60, inc), r: 5 },
+        { w: mround(tm.bench * 0.60, inc), r: 7 },
+        { w: mround(tm.bench * 0.60, inc), r: 4 },
+        { w: mround(tm.bench * 0.60, inc), r: 6 },
+        { w: mround(tm.bench * 0.60, inc), r: 8 },
+      ]},
+    ],
+    accessory: rc === 1 ? 'Arms, Other' : 'Back, Shoulders, Arms'
+  });
+
+  // Thursday/Friday: Deadlift/Squat (T1) + Front Squat/Sumo Dead (T2)
+  const thuDay = rc === 1 ? 'Friday' : 'Thursday';
+  const thuT1isDeadlift = rc !== 4;
+  const thuT1tm = thuT1isDeadlift ? tm.deadlift : tm.squat;
+  const thuT2tm = thuT1isDeadlift ? tm.squat : tm.deadlift;
+  const thuT1name = thuT1isDeadlift ? 'Deadlift' : 'Squat';
+  const thuT2name = thuT1isDeadlift ? 'Front Squat' : 'Sumo Dead';
+  const thuBackoff = rc === 4 ? 5 : 3;
+
+  days.push({
+    day: thuDay,
+    exercises: [
+      { name: thuT1name, sets: [
+        { w: mround(thuT1tm * 0.75, inc), r: 5 },
+        { w: mround(thuT1tm * 0.85, inc), r: 3 },
+        { w: mround(thuT1tm * 0.95, inc), r: '1+', amrap: true },
+        { w: mround(thuT1tm * 0.90, inc), r: 3 },
+        { w: mround(thuT1tm * 0.85, inc), r: 3 },
+        { w: mround(thuT1tm * 0.80, inc), r: 3 },
+        { w: mround(thuT1tm * 0.75, inc), r: thuBackoff },
+        { w: mround(thuT1tm * 0.70, inc), r: thuBackoff },
+        { w: mround(thuT1tm * 0.65, inc), r: thuBackoff },
+      ]},
+      { name: thuT2name, sets: (() => {
+        const t2pcts = thuT1isDeadlift
+          ? [0.35, 0.45, 0.55, 0.55, 0.55, 0.55, 0.55, 0.55]
+          : [0.50, 0.60, 0.70, 0.70, 0.70, 0.70, 0.70, 0.70];
+        const t2reps = [5, 5, 3, 5, 7, 4, 6, 8];
+        return t2pcts.map((p, i) => ({ w: mround(thuT2tm * p, inc), r: t2reps[i] }));
+      })()},
+    ],
+    accessory: 'Legs, Abs'
+  });
+
+  // Friday (5/6 day only)
+  if (rc !== 1) {
+    days.push({
+      day: 'Friday',
+      exercises: [
+        { name: 'Bench', sets: [
+          { w: mround(tm.bench * 0.75, inc), r: 5 },
+          { w: mround(tm.bench * 0.85, inc), r: 3 },
+          { w: mround(tm.bench * 0.95, inc), r: '1+', amrap: true },
+          { w: mround(tm.bench * 0.90, inc), r: 3 },
+          { w: mround(tm.bench * 0.85, inc), r: 5 },
+          { w: mround(tm.bench * 0.80, inc), r: 3 },
+          { w: mround(tm.bench * 0.75, inc), r: 5 },
+          { w: mround(tm.bench * 0.70, inc), r: 3 },
+          { w: mround(tm.bench * 0.65, inc), r: 5 },
+        ]},
+        { name: 'C.G. Bench', sets: [
+          { w: mround(tm.bench * 0.40, inc), r: 6 },
+          { w: mround(tm.bench * 0.50, inc), r: 5 },
+          { w: mround(tm.bench * 0.60, inc), r: 3 },
+          { w: mround(tm.bench * 0.60, inc), r: 5 },
+          { w: mround(tm.bench * 0.60, inc), r: 7 },
+          { w: mround(tm.bench * 0.60, inc), r: 4 },
+          { w: mround(tm.bench * 0.60, inc), r: 6 },
+          { w: mround(tm.bench * 0.60, inc), r: 8 },
+        ]},
+      ],
+      accessory: 'Back, Chest, Arms'
+    });
+  }
+
+  // Saturday (6-day only)
+  if (rc === 3 || rc === 4) {
+    const satT1isSquat = rc === 3;
+    const satT1tm = satT1isSquat ? tm.squat : tm.deadlift;
+    const satT2tm = satT1isSquat ? tm.deadlift : tm.squat;
+    const satT1name = satT1isSquat ? 'Squat' : 'Deadlift';
+    const satT2name = satT1isSquat ? 'Sumo Dead' : 'Front Squat';
+    const satW = mround(satT1tm * 0.725, inc);
+    const satT2w = mround(satT2tm * 0.75 * 0.75, inc);
+    days.push({
+      day: 'Saturday',
+      exercises: [
+        { name: satT1name, sets: Array(7).fill(null).map(() => ({ w: satW, r: 3 })) },
+        { name: satT2name, sets: Array(6).fill(null).map(() => ({ w: satT2w, r: 3 })) },
+      ],
+      accessory: 'Upper Back, Legs'
+    });
+  }
+
+  return days;
+}
+
+// ========== PLATE CALCULATOR ==========
+function showPlates(weight) {
+  const barWeight = state.unit === 'Lbs' ? 45 : 20;
+  const plates = state.unit === 'Lbs'
+    ? [45, 35, 25, 10, 5, 2.5]
+    : [25, 20, 15, 10, 5, 2.5, 1.25];
+  let remaining = (weight - barWeight) / 2;
+  const result = [];
+  for (const p of plates) {
+    const count = Math.floor(remaining / p);
+    if (count > 0) {
+      result.push({ plate: p, count });
+      remaining -= count * p;
+    }
+  }
+  document.getElementById('plateTarget').textContent = `${weight} ${unitLabel()}`;
+  const list = document.getElementById('plateList');
+  list.innerHTML = `<div class="plate-row" style="font-weight:600"><span>Bar</span><span>${barWeight} ${unitLabel()}</span></div>` +
+    (result.length === 0 ? '<div style="padding:8px;color:var(--text-dim);font-size:0.85em">No plates needed</div>' :
+    result.map(r => `<div class="plate-row"><span>${r.plate} ${unitLabel()} x ${r.count}</span><span>each side</span></div>`).join(''));
+  document.getElementById('plateModal').classList.add('show');
+}
+
+// ========== RENDER ROUTINE ==========
+function renderRoutine() {
+  const days = generateRoutine();
+  const container = document.getElementById('tab-routine');
+  const tm = state.trainingMax;
+
+  let html = `
+    <div class="card">
+      <div class="card-title">Current Training Max <span class="unit-badge">(${unitLabel()})</span></div>
+      <div class="tm-grid">
+        <div class="tm-item"><div class="label">Squat</div><div class="value">${tm.squat}</div></div>
+        <div class="tm-item"><div class="label">Bench</div><div class="value">${tm.bench}</div></div>
+        <div class="tm-item"><div class="label">Deadlift</div><div class="value">${tm.deadlift}</div></div>
+        <div class="tm-item"><div class="label">OHP</div><div class="value">${tm.ohp}</div></div>
+      </div>
+    </div>
+    <div style="font-size:0.75em;color:var(--text-dim);margin-bottom:12px;text-align:center">${state.routine} Routine &middot; Tap weight for plate calculator</div>
+  `;
+
+  days.forEach((day, di) => {
+    const accList = state.accessories[day.day] || [];
+    html += `
+      <div class="day-section">
+        <div class="day-header" onclick="toggleDay(${di})">
+          <h3>${day.day}</h3>
+          <span class="accessory">${day.accessory}</span>
+        </div>
+        <div class="day-body" id="day-body-${di}">
+    `;
+    day.exercises.forEach(ex => {
+      html += `<div class="exercise-block"><div class="exercise-name">${ex.name}</div><div class="sets-grid">`;
+      ex.sets.forEach((s, si) => {
+        const isAmrap = typeof s.r === 'string' && s.r.includes('+');
+        html += `<div class="set-chip ${isAmrap ? 'amrap' : ''}" onclick="showPlates(${s.w})" style="cursor:pointer">
+          <div class="weight">${s.w}</div>
+          <div class="reps">${s.r}</div>
+        </div>`;
+      });
+      html += `</div></div>`;
+    });
+    if (accList.length > 0) {
+      html += `<div class="accessory-block"><div style="font-size:0.75em;color:var(--text-dim);margin-bottom:6px">ACCESSORIES</div>`;
+      accList.forEach(a => {
+        html += `<div class="accessory-row">
+          <span class="name">${a.name}</span>
+          <span class="detail">${a.sets}x${a.reps}</span>
+          ${a.pushPull ? `<span class="tag">${a.pushPull}</span>` : ''}
+        </div>`;
+      });
+      html += `</div>`;
+    }
+    html += `</div></div>`;
+  });
+
+  container.innerHTML = html;
+}
+
+function toggleDay(i) {
+  document.getElementById(`day-body-${i}`).classList.toggle('collapsed');
+}
+
+// ========== RENDER LOG ==========
+function ensureLogEntries() {
+  if (!state.log || state.log.length === 0) {
+    // Initialize with the data from the spreadsheet
+    state.log = [
+      { date: '2025-12-15', bench: { tm: 270, reps: 1 }, ohp: { tm: 170, reps: 1 }, deadlift: { tm: 390, reps: 1 }, squat: { tm: 315, reps: 1 }, comment: '' },
+    ];
+    saveState();
+  }
+}
+
+function calcNextTM(prevTM, reps) {
+  const inc = roundInc();
+  if (!reps || reps <= 1) return prevTM;
+  if (reps >= state.progressBigMin) return prevTM + inc * 2;
+  if (reps >= state.progressSmallMin && reps <= state.progressSmallMax) return prevTM + inc;
+  return prevTM;
+}
+
+function isDeloadWeek(index) {
+  // Every 7th row (index 6, 13, 20...) is a deload week
+  return (index + 1) % 7 === 0;
+}
+
+function getLogWeeks() {
+  ensureLogEntries();
+  const weeks = [...state.log];
+  // Generate future weeks up to current date + a few
+  const today = new Date();
+  while (weeks.length < 42) {
+    const prev = weeks[weeks.length - 1];
+    const prevDate = new Date(prev.date);
+    const nextDate = new Date(prevDate);
+    nextDate.setDate(nextDate.getDate() + 7);
+
+    if (nextDate > new Date(today.getTime() + 7 * 24 * 60 * 60 * 1000)) break;
+
+    const isDeload = isDeloadWeek(weeks.length);
+    const prevForCalc = isDeload ? weeks[weeks.length - 1] : prev;
+
+    // For deload week, TM = 0.65 * prev TM (with progression from prev reps)
+    // For post-deload week, TM = pre-deload TM + progression
+    // For normal week, TM = prev TM + progression
+    let newWeek;
+    if (isDeload) {
+      // Deload: 65% of previous TM + any earned progression
+      newWeek = {
+        date: nextDate.toISOString().split('T')[0],
+        bench: { tm: Math.round(calcNextTM(prev.bench.tm, prev.bench.reps) * 0.65 * 100) / 100, reps: null },
+        ohp: { tm: Math.round(calcNextTM(prev.ohp.tm, prev.ohp.reps) * 0.65 * 100) / 100, reps: null },
+        deadlift: { tm: Math.round(calcNextTM(prev.deadlift.tm, prev.deadlift.reps) * 0.65 * 100) / 100, reps: null },
+        squat: { tm: Math.round(calcNextTM(prev.squat.tm, prev.squat.reps) * 0.65 * 100) / 100, reps: null },
+        comment: 'DELOAD WEEK',
+        deload: true,
+      };
+    } else if (isDeloadWeek(weeks.length - 1)) {
+      // Post-deload: go back to pre-deload TM + progression from pre-deload
+      const preDeload = weeks[weeks.length - 2];
+      newWeek = {
+        date: nextDate.toISOString().split('T')[0],
+        bench: { tm: calcNextTM(preDeload.bench.tm, preDeload.bench.reps), reps: null },
+        ohp: { tm: calcNextTM(preDeload.ohp.tm, preDeload.ohp.reps), reps: null },
+        deadlift: { tm: calcNextTM(preDeload.deadlift.tm, preDeload.deadlift.reps), reps: null },
+        squat: { tm: calcNextTM(preDeload.squat.tm, preDeload.squat.reps), reps: null },
+        comment: '',
+      };
+    } else {
+      newWeek = {
+        date: nextDate.toISOString().split('T')[0],
+        bench: { tm: calcNextTM(prev.bench.tm, prev.bench.reps), reps: null },
+        ohp: { tm: calcNextTM(prev.ohp.tm, prev.ohp.reps), reps: null },
+        deadlift: { tm: calcNextTM(prev.deadlift.tm, prev.deadlift.reps), reps: null },
+        squat: { tm: calcNextTM(prev.squat.tm, prev.squat.reps), reps: null },
+        comment: '',
+      };
+    }
+    weeks.push(newWeek);
+  }
+  return weeks;
+}
+
+function renderLog() {
+  const container = document.getElementById('tab-log');
+  const weeks = getLogWeeks();
+  const today = new Date().toISOString().split('T')[0];
+
+  let html = `
+    <div class="card">
+      <div class="card-title">Training Log</div>
+      <div style="font-size:0.75em;color:var(--text-dim)">Enter AMRAP reps for the 1+ set each week. Training max auto-adjusts based on performance.</div>
+      <div style="margin-top:8px;font-size:0.75em;color:var(--text-dim)">
+        Reps ${state.progressSmallMin}-${state.progressSmallMax} = +${roundInc()} ${unitLabel()} &middot;
+        Reps ${state.progressBigMin}+ = +${roundInc() * 2} ${unitLabel()} &middot;
+        Reps 0-1 = no change
+      </div>
+    </div>
+  `;
+
+  weeks.forEach((week, wi) => {
+    const isCurrent = week.date === today || (wi < weeks.length - 1 && week.date <= today && weeks[wi + 1].date > today);
+    const isEditable = wi < state.log.length || (wi === state.log.length);
+    const isInLog = wi < state.log.length;
+
+    html += `
+      <div class="log-week ${isCurrent ? 'current' : ''} ${week.deload ? 'deload' : ''}">
+        <div class="log-week-header">
+          <span class="date">${formatDate(week.date)}</span>
+          <span class="week-badge ${week.deload ? 'deload-badge' : ''}">
+            ${week.deload ? 'DELOAD' : `Week ${wi + 1}`}
+          </span>
+        </div>
+        <div class="log-lifts">
+    `;
+
+    ['squat', 'bench', 'deadlift', 'ohp'].forEach(lift => {
+      const liftData = week[lift];
+      const liftName = lift === 'ohp' ? 'OHP' : lift.charAt(0).toUpperCase() + lift.slice(1);
+      html += `
+        <div class="log-lift">
+          <div class="name">${liftName}</div>
+          <div class="tm">${Math.round(liftData.tm * 10) / 10} <span class="unit-badge">${unitLabel()}</span></div>
+          ${!week.deload ? `
+            <input type="number" class="reps-input" min="0" max="20"
+              value="${liftData.reps != null ? liftData.reps : ''}"
+              placeholder="1+"
+              ${!isInLog && wi !== state.log.length ? 'disabled' : ''}
+              onchange="updateReps(${wi}, '${lift}', this.value)">
+            <div class="reps-label">AMRAP reps</div>
+          ` : '<div style="font-size:0.7em;color:var(--warning);margin-top:4px">65% Deload</div>'}
+        </div>
+      `;
+    });
+
+    html += `</div>`;
+    if (isInLog || wi === state.log.length) {
+      html += `<input type="text" class="log-comment" placeholder="Comments..."
+        value="${week.comment || ''}"
+        ${week.deload ? 'disabled' : ''}
+        onchange="updateComment(${wi}, this.value)">`;
+    }
+    html += `</div>`;
+  });
+
+  container.innerHTML = html;
+}
+
+function formatDate(dateStr) {
+  const d = new Date(dateStr + 'T00:00:00');
+  return d.toLocaleDateString('ko-KR', { year: 'numeric', month: 'short', day: 'numeric' });
+}
+
+function updateReps(weekIndex, lift, value) {
+  const reps = value === '' ? null : parseInt(value);
+  ensureLogEntries();
+
+  // Extend log array if needed
+  while (state.log.length <= weekIndex) {
+    const weeks = getLogWeeks();
+    if (weekIndex < weeks.length) {
+      state.log.push({ ...weeks[state.log.length] });
+    }
+  }
+
+  state.log[weekIndex][lift].reps = reps;
+
+  // Update current TM (use the latest log entry's calculated next TM)
+  updateCurrentTM();
+  saveState();
+  renderLog();
+  renderRoutine();
+}
+
+function updateComment(weekIndex, value) {
+  ensureLogEntries();
+  while (state.log.length <= weekIndex) {
+    const weeks = getLogWeeks();
+    if (weekIndex < weeks.length) {
+      state.log.push({ ...weeks[state.log.length] });
+    }
+  }
+  state.log[weekIndex].comment = value;
+  saveState();
+}
+
+function updateCurrentTM() {
+  if (state.log.length === 0) return;
+  const last = state.log[state.log.length - 1];
+  if (last.deload) return;
+  // Current TM = last logged TM + progression from last reps
+  state.trainingMax.bench = calcNextTM(last.bench.tm, last.bench.reps);
+  state.trainingMax.ohp = calcNextTM(last.ohp.tm, last.ohp.reps);
+  state.trainingMax.deadlift = calcNextTM(last.deadlift.tm, last.deadlift.reps);
+  state.trainingMax.squat = calcNextTM(last.squat.tm, last.squat.reps);
+}
+
+// ========== RENDER SETTINGS ==========
+function renderSettings() {
+  const container = document.getElementById('tab-settings');
+  const tm = state.trainingMax;
+
+  container.innerHTML = `
+    <div class="card">
+      <div class="card-title">Unit System</div>
+      <div class="toggle-group">
+        <button class="toggle-btn ${state.unit === 'Lbs' ? 'active' : ''}" onclick="setUnit('Lbs')">Lbs</button>
+        <button class="toggle-btn ${state.unit === 'Kgs' ? 'active' : ''}" onclick="setUnit('Kgs')">Kgs</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Routine</div>
+      <select class="form-select" onchange="setRoutine(this.value)">
+        <option ${state.routine === '4 Day' ? 'selected' : ''}>4 Day</option>
+        <option ${state.routine === '5 Day' ? 'selected' : ''}>5 Day</option>
+        <option ${state.routine === '6 Day Squat' ? 'selected' : ''}>6 Day Squat</option>
+        <option ${state.routine === '6 Day Deadlift' ? 'selected' : ''}>6 Day Deadlift</option>
+      </select>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Training Max <span class="unit-badge">(${unitLabel()})</span></div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Squat</label>
+          <input type="number" class="form-input" value="${tm.squat}" onchange="setTM('squat', this.value)">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Bench</label>
+          <input type="number" class="form-input" value="${tm.bench}" onchange="setTM('bench', this.value)">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Deadlift</label>
+          <input type="number" class="form-input" value="${tm.deadlift}" onchange="setTM('deadlift', this.value)">
+        </div>
+        <div class="form-group">
+          <label class="form-label">OHP</label>
+          <input type="number" class="form-input" value="${tm.ohp}" onchange="setTM('ohp', this.value)">
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Progression Rules</div>
+      <div class="form-group">
+        <label class="form-label">Small increment (+${roundInc()} ${unitLabel()}) when AMRAP reps between:</label>
+        <div class="form-row">
+          <input type="number" class="form-input" value="${state.progressSmallMin}" onchange="state.progressSmallMin=+this.value;saveState();renderSettings()">
+          <input type="number" class="form-input" value="${state.progressSmallMax}" onchange="state.progressSmallMax=+this.value;saveState();renderSettings()">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Big increment (+${roundInc() * 2} ${unitLabel()}) when AMRAP reps >=</label>
+        <input type="number" class="form-input" value="${state.progressBigMin}" onchange="state.progressBigMin=+this.value;saveState();renderSettings()">
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">SBD Total</div>
+      <div style="text-align:center">
+        <div style="font-size:2em;font-weight:700;color:var(--accent)">${tm.squat + tm.bench + tm.deadlift} <span class="unit-badge">${unitLabel()}</span></div>
+        <div style="font-size:0.8em;color:var(--text-dim);margin-top:4px">Squat + Bench + Deadlift</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title" style="color:var(--warning)">Danger Zone</div>
+      <button class="btn btn-outline btn-sm" onclick="if(confirm('Reset all data? This cannot be undone.')){localStorage.removeItem('nsuns_state');location.reload()}">Reset All Data</button>
+    </div>
+  `;
+}
+
+function setUnit(u) { state.unit = u; saveState(); renderAll(); }
+function setRoutine(r) { state.routine = r; saveState(); renderAll(); }
+function setTM(lift, val) { state.trainingMax[lift] = parseFloat(val) || 0; saveState(); renderRoutine(); renderSettings(); }
+
+// ========== RENDER MACRO ==========
+function renderMacro() {
+  const container = document.getElementById('tab-macro');
+  const m = state.macro;
+
+  const lbm = m.weight * (1 - m.bodyFatPct / 100);
+  const bmr = 370 + (21.6 * lbm * (state.unit === 'Lbs' ? 0.453592 : 1));
+  const tdee = Math.round(bmr * m.activityMultiplier);
+
+  // Cutting
+  const cutDailyCal = Math.round(tdee - (m.cutWeeklyLoss * (state.unit === 'Lbs' ? 500 : 1100)));
+  const cutProtein = Math.round(lbm * m.cutProteinPerLb);
+  const cutFat = Math.round(lbm * m.cutFatPerLb);
+  const cutCarbs = Math.round((cutDailyCal - cutProtein * 4 - cutFat * 9) / 4);
+
+  // Cutting cycled
+  const cutTrainPct = 1 + (m.cutCyclePct / 100) * (m.cutCycleDays / 7);
+  const cutRestPct = 1 - (m.cutCyclePct / 100) * (m.cutCycleDays / (7 - m.cutCycleDays) * (7 - m.cutCycleDays) / 7);
+  const cutWeekTotal = cutDailyCal * 7;
+  const cutTrainCal = Math.round(cutWeekTotal / (m.cutCycleDays + (7 - m.cutCycleDays) * (1 - m.cutCyclePct / 100) / (1 + m.cutCyclePct / 100 * m.cutCycleDays / (7 - m.cutCycleDays))));
+  const cutTrainCalSimple = Math.round(cutDailyCal * (1 + m.cutCyclePct / 100 * (7 - m.cutCycleDays) / 7));
+  const cutRestCalSimple = Math.round((cutDailyCal * 7 - cutTrainCalSimple * m.cutCycleDays) / (7 - m.cutCycleDays));
+  const cutTrainFat = Math.round(cutFat * (1 - m.cutCycleFatPct / 100));
+  const cutRestFat = Math.round((cutFat * 7 - cutTrainFat * m.cutCycleDays) / (7 - m.cutCycleDays));
+  const cutTrainCarbs = Math.round((cutTrainCalSimple - cutProtein * 4 - cutTrainFat * 9) / 4);
+  const cutRestCarbs = Math.round((cutRestCalSimple - cutProtein * 4 - cutRestFat * 9) / 4);
+
+  // Bulking
+  const bulkDailyCal = Math.round(tdee + m.bulkMonthlyGain * (state.unit === 'Lbs' ? 500 : 1100) / 30 * 7);
+  const bulkProtein = Math.round(lbm * m.bulkProteinPerLb);
+  const bulkFat = Math.round(bulkDailyCal * m.bulkFatPct / 100 / 9);
+  const bulkCarbs = Math.round((bulkDailyCal - bulkProtein * 4 - bulkFat * 9) / 4);
+
+  const bulkTrainCalSimple = Math.round(bulkDailyCal * (1 + m.bulkCyclePct / 100 * (7 - m.bulkCycleDays) / 7));
+  const bulkRestCalSimple = Math.round((bulkDailyCal * 7 - bulkTrainCalSimple * m.bulkCycleDays) / (7 - m.bulkCycleDays));
+  const bulkTrainFat = Math.round(bulkFat * (1 - m.bulkCycleFatPct / 100));
+  const bulkRestFat = Math.round((bulkFat * 7 - bulkTrainFat * m.bulkCycleDays) / (7 - m.bulkCycleDays));
+  const bulkTrainCarbs = Math.round((bulkTrainCalSimple - bulkProtein * 4 - bulkTrainFat * 9) / 4);
+  const bulkRestCarbs = Math.round((bulkRestCalSimple - bulkProtein * 4 - bulkRestFat * 9) / 4);
+
+  container.innerHTML = `
+    <div class="card">
+      <div class="card-title-lg">Macro Calculator</div>
+      <div style="font-size:0.75em;color:var(--text-dim)">Step 1: Calculate your calorie needs</div>
+      <div class="form-row" style="margin-top:10px">
+        <div class="form-group">
+          <label class="form-label">Body Fat %</label>
+          <input type="number" class="form-input" value="${m.bodyFatPct}" onchange="updateMacro('bodyFatPct',this.value)">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Weight (${unitLabel()})</label>
+          <input type="number" class="form-input" value="${m.weight}" onchange="updateMacro('weight',this.value)">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Activity Multiplier (1.1 - 1.9)</label>
+        <input type="number" step="0.05" class="form-input" value="${m.activityMultiplier}" onchange="updateMacro('activityMultiplier',this.value)">
+        <div style="font-size:0.65em;color:var(--text-dim);margin-top:4px">
+          1.2 Sedentary | 1.375 Light | 1.55 Moderate | 1.725 Very Active | 1.9 Extreme
+        </div>
+      </div>
+      <div class="macro-result">
+        <div class="macro-item"><div class="label">Lean Body Mass</div><div class="value">${lbm.toFixed(1)} ${unitLabel()}</div></div>
+        <div class="macro-item"><div class="label">BMR</div><div class="value">${Math.round(bmr)} cal</div></div>
+        <div class="macro-item" style="grid-column:span 2"><div class="label">TDEE (Daily Calorie Needs)</div><div class="value cal" style="font-size:1.4em">${tdee} cal</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title" style="color:#e94560">Cutting</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Weekly Loss (${unitLabel()})</label>
+          <input type="number" step="0.1" class="form-input" value="${m.cutWeeklyLoss}" onchange="updateMacro('cutWeeklyLoss',this.value)">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Fat (g/lb LBM)</label>
+          <input type="number" step="0.1" class="form-input" value="${m.cutFatPerLb}" onchange="updateMacro('cutFatPerLb',this.value)">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Protein (g/lb LBM)</label>
+          <input type="number" step="0.1" class="form-input" value="${m.cutProteinPerLb}" onchange="updateMacro('cutProteinPerLb',this.value)">
+        </div>
+      </div>
+
+      <div style="font-size:0.8em;font-weight:600;margin:10px 0 6px">Same Macros Every Day</div>
+      <div class="macro-result">
+        <div class="macro-item"><div class="label">Calories</div><div class="value cal">${cutDailyCal}</div></div>
+        <div class="macro-item"><div class="label">Protein</div><div class="value pro">${cutProtein}g</div></div>
+        <div class="macro-item"><div class="label">Fat</div><div class="value fat">${cutFat}g</div></div>
+        <div class="macro-item"><div class="label">Carbs</div><div class="value carb">${cutCarbs}g</div></div>
+      </div>
+
+      <div style="font-size:0.8em;font-weight:600;margin:14px 0 6px">Calorie Cycling</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Train Days/wk</label>
+          <input type="number" class="form-input" value="${m.cutCycleDays}" onchange="updateMacro('cutCycleDays',this.value)">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Cal Diff %</label>
+          <input type="number" class="form-input" value="${m.cutCyclePct}" onchange="updateMacro('cutCyclePct',this.value)">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Fat Diff %</label>
+          <input type="number" class="form-input" value="${m.cutCycleFatPct}" onchange="updateMacro('cutCycleFatPct',this.value)">
+        </div>
+      </div>
+      <div style="font-size:0.75em;color:var(--success);font-weight:600;margin-top:8px">Training Days</div>
+      <div class="macro-result">
+        <div class="macro-item"><div class="label">Calories</div><div class="value cal">${cutTrainCalSimple}</div></div>
+        <div class="macro-item"><div class="label">Protein</div><div class="value pro">${cutProtein}g</div></div>
+        <div class="macro-item"><div class="label">Fat</div><div class="value fat">${cutTrainFat}g</div></div>
+        <div class="macro-item"><div class="label">Carbs</div><div class="value carb">${cutTrainCarbs}g</div></div>
+      </div>
+      <div style="font-size:0.75em;color:var(--text-dim);font-weight:600;margin-top:8px">Rest Days</div>
+      <div class="macro-result">
+        <div class="macro-item"><div class="label">Calories</div><div class="value cal">${cutRestCalSimple}</div></div>
+        <div class="macro-item"><div class="label">Protein</div><div class="value pro">${cutProtein}g</div></div>
+        <div class="macro-item"><div class="label">Fat</div><div class="value fat">${cutRestFat}g</div></div>
+        <div class="macro-item"><div class="label">Carbs</div><div class="value carb">${cutRestCarbs}g</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title" style="color:#4ecca3">Bulking</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Monthly Gain (${unitLabel()})</label>
+          <input type="number" step="0.5" class="form-input" value="${m.bulkMonthlyGain}" onchange="updateMacro('bulkMonthlyGain',this.value)">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Fat % of Cal</label>
+          <input type="number" class="form-input" value="${m.bulkFatPct}" onchange="updateMacro('bulkFatPct',this.value)">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Protein (g/lb LBM)</label>
+          <input type="number" step="0.1" class="form-input" value="${m.bulkProteinPerLb}" onchange="updateMacro('bulkProteinPerLb',this.value)">
+        </div>
+      </div>
+
+      <div style="font-size:0.8em;font-weight:600;margin:10px 0 6px">Same Macros Every Day</div>
+      <div class="macro-result">
+        <div class="macro-item"><div class="label">Calories</div><div class="value cal">${bulkDailyCal}</div></div>
+        <div class="macro-item"><div class="label">Protein</div><div class="value pro">${bulkProtein}g</div></div>
+        <div class="macro-item"><div class="label">Fat</div><div class="value fat">${bulkFat}g</div></div>
+        <div class="macro-item"><div class="label">Carbs</div><div class="value carb">${bulkCarbs}g</div></div>
+      </div>
+
+      <div style="font-size:0.8em;font-weight:600;margin:14px 0 6px">Calorie Cycling</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Train Days/wk</label>
+          <input type="number" class="form-input" value="${m.bulkCycleDays}" onchange="updateMacro('bulkCycleDays',this.value)">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Cal Diff %</label>
+          <input type="number" class="form-input" value="${m.bulkCyclePct}" onchange="updateMacro('bulkCyclePct',this.value)">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Fat Diff %</label>
+          <input type="number" class="form-input" value="${m.bulkCycleFatPct}" onchange="updateMacro('bulkCycleFatPct',this.value)">
+        </div>
+      </div>
+      <div style="font-size:0.75em;color:var(--success);font-weight:600;margin-top:8px">Training Days</div>
+      <div class="macro-result">
+        <div class="macro-item"><div class="label">Calories</div><div class="value cal">${bulkTrainCalSimple}</div></div>
+        <div class="macro-item"><div class="label">Protein</div><div class="value pro">${bulkProtein}g</div></div>
+        <div class="macro-item"><div class="label">Fat</div><div class="value fat">${bulkTrainFat}g</div></div>
+        <div class="macro-item"><div class="label">Carbs</div><div class="value carb">${bulkTrainCarbs}g</div></div>
+      </div>
+      <div style="font-size:0.75em;color:var(--text-dim);font-weight:600;margin-top:8px">Rest Days</div>
+      <div class="macro-result">
+        <div class="macro-item"><div class="label">Calories</div><div class="value cal">${bulkRestCalSimple}</div></div>
+        <div class="macro-item"><div class="label">Protein</div><div class="value pro">${bulkProtein}g</div></div>
+        <div class="macro-item"><div class="label">Fat</div><div class="value fat">${bulkRestFat}g</div></div>
+        <div class="macro-item"><div class="label">Carbs</div><div class="value carb">${bulkRestCarbs}g</div></div>
+      </div>
+    </div>
+  `;
+}
+
+function updateMacro(key, value) {
+  state.macro[key] = parseFloat(value) || 0;
+  saveState();
+  renderMacro();
+}
+
+// ========== TAB NAVIGATION ==========
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById(`tab-${btn.dataset.tab}`).classList.add('active');
+  });
+});
+
+// Close plate modal on outside click
+document.getElementById('plateModal').addEventListener('click', function(e) {
+  if (e.target === this) this.classList.remove('show');
+});
+
+// ========== INIT ==========
+function renderAll() { renderRoutine(); renderLog(); renderSettings(); renderMacro(); }
+renderAll();
+</script>
+</body>
+</html>
