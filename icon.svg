@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="80" fill="#0071e3"/>
+  <g fill="#fff">
+    <!-- Barbell -->
+    <rect x="100" y="236" width="312" height="40" rx="8"/>
+    <!-- Left plates -->
+    <rect x="70" y="176" width="40" height="160" rx="8"/>
+    <rect x="40" y="196" width="36" height="120" rx="6"/>
+    <!-- Right plates -->
+    <rect x="402" y="176" width="40" height="160" rx="8"/>
+    <rect x="436" y="196" width="36" height="120" rx="6"/>
+  </g>
+  <!-- 5/3/1 text -->
+  <text x="256" y="420" text-anchor="middle" font-family="system-ui,sans-serif" font-size="64" font-weight="800" fill="#fff" opacity="0.9">5/3/1</text>
+</svg>
