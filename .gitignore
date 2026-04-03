@@ -3,6 +3,9 @@
 *.iml
 .vscode/
 
+# Claude Code
+.claude/
+
 # OS
 .DS_Store
 Thumbs.db
@@ -10,6 +13,11 @@ Thumbs.db
 # Build
 twa/
 node_modules/
+
+# Store assets (screenshots, graphics)
+feature-graphic.png
+screenshot-*.png
+gen_screenshots.py
 
 # Misc
 *.xlsx
