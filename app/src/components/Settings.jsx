@@ -41,10 +41,18 @@ export default function Settings({ state, setState }) {
       </div>
 
       <div className="card">
-        <div className="card-title">Rest Timer</div>
+        <div className="card-title">Rest Timer (seconds)</div>
         <div className="fg">
-          <label className="fl">Default (seconds)</label>
-          <input type="number" className="fi" value={state.restSec} onChange={e => setState(p => ({ ...p, restSec: +e.target.value }))} />
+          <label className="fl">T1 (main lift)</label>
+          <input type="number" className="fi" value={state.restSecT1 || 180} onChange={e => setState(p => ({ ...p, restSecT1: +e.target.value }))} />
+        </div>
+        <div className="fg">
+          <label className="fl">T2 (secondary)</label>
+          <input type="number" className="fi" value={state.restSecT2 || 120} onChange={e => setState(p => ({ ...p, restSecT2: +e.target.value }))} />
+        </div>
+        <div className="fg">
+          <label className="fl">Accessory</label>
+          <input type="number" className="fi" value={state.restSecAcc || 90} onChange={e => setState(p => ({ ...p, restSecAcc: +e.target.value }))} />
         </div>
       </div>
 

@@ -45,6 +45,63 @@ export const PMAP = {
   '6 Day Deadlift': ['bench_volume', 'deadlift_heavy', 'ohp_heavy', 'squat_heavy', 'bench_heavy', 'deadlift_volume']
 };
 
+export const ACC_LIB = [
+  // Back
+  { n: 'Barbell row', r: 8, s: 4, g: 'Back' },
+  { n: 'T bar row', r: 8, s: 4, g: 'Back' },
+  { n: 'Cable low row', r: 12, s: 4, g: 'Back' },
+  { n: 'Low cable row', r: 12, s: 4, g: 'Back' },
+  { n: 'Dumbbell row', r: 10, s: 4, g: 'Back' },
+  { n: 'Cable pulldown', r: 12, s: 4, g: 'Back' },
+  { n: 'Close grip pulldown', r: 12, s: 4, g: 'Back' },
+  { n: 'Weighted pullups', r: 5, s: 5, g: 'Back' },
+  { n: 'Pullups', r: 8, s: 4, g: 'Back' },
+  { n: 'Chin ups', r: 8, s: 4, g: 'Back' },
+  { n: 'Lat pulldown', r: 12, s: 3, g: 'Back' },
+  // Chest
+  { n: 'Dumbbell bench press', r: 10, s: 4, g: 'Chest' },
+  { n: 'Incline dumbbell press', r: 10, s: 4, g: 'Chest' },
+  { n: 'Cable fly', r: 12, s: 3, g: 'Chest' },
+  { n: 'Weighted dips', r: 8, s: 4, g: 'Chest' },
+  { n: 'Dips', r: 10, s: 3, g: 'Chest' },
+  { n: 'Push ups', r: 15, s: 3, g: 'Chest' },
+  // Shoulders
+  { n: 'Lateral raise', r: 15, s: 4, g: 'Shoulders' },
+  { n: 'Face pulls', r: 15, s: 3, g: 'Shoulders' },
+  { n: 'Cable rear delt fly', r: 15, s: 3, g: 'Shoulders' },
+  { n: 'Dumbbell OHP', r: 10, s: 3, g: 'Shoulders' },
+  { n: 'Arnold press', r: 10, s: 3, g: 'Shoulders' },
+  { n: 'Upright row', r: 12, s: 3, g: 'Shoulders' },
+  { n: 'Reverse pec deck', r: 15, s: 3, g: 'Shoulders' },
+  // Arms
+  { n: 'Barbell curl', r: 10, s: 3, g: 'Arms' },
+  { n: 'Hammer curls', r: 12, s: 3, g: 'Arms' },
+  { n: 'Incline dumbbell curl', r: 10, s: 3, g: 'Arms' },
+  { n: 'Cable curl', r: 12, s: 3, g: 'Arms' },
+  { n: 'Tricep pushdown', r: 12, s: 3, g: 'Arms' },
+  { n: 'Overhead tricep extension', r: 12, s: 3, g: 'Arms' },
+  { n: 'Skull crushers', r: 10, s: 3, g: 'Arms' },
+  // Legs
+  { n: 'Leg press', r: 10, s: 4, g: 'Legs' },
+  { n: 'Bulgarian split squat', r: 10, s: 3, g: 'Legs' },
+  { n: 'Leg extension', r: 12, s: 3, g: 'Legs' },
+  { n: 'Laying leg curl', r: 12, s: 3, g: 'Legs' },
+  { n: 'Romanian deadlift', r: 10, s: 3, g: 'Legs' },
+  { n: 'KB swings', r: 15, s: 3, g: 'Legs' },
+  { n: 'Hip thrust', r: 10, s: 3, g: 'Legs' },
+  { n: 'Calf raise', r: 15, s: 4, g: 'Legs' },
+  { n: 'Goblet squat', r: 12, s: 3, g: 'Legs' },
+  // Core
+  { n: 'Hanging leg raises', r: 12, s: 3, g: 'Core' },
+  { n: 'Cable ab crunch', r: 15, s: 3, g: 'Core' },
+  { n: 'Ab wheel rollout', r: 10, s: 3, g: 'Core' },
+  { n: 'Plank', r: 60, s: 3, g: 'Core' },
+  { n: 'Russian twist', r: 15, s: 3, g: 'Core' },
+  { n: 'Pallof press', r: 12, s: 3, g: 'Core' },
+];
+
+export const ACC_GROUPS = ['All', 'Back', 'Chest', 'Shoulders', 'Arms', 'Legs', 'Core'];
+
 export const ACCS = {
   bench_volume: [
     { n: 'Low cable row', s: 4, r: 12, pp: 'Pull' },

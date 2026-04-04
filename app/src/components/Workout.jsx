@@ -1,22 +1,25 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { TPL, PMAP, ACCS, T1K } from '../data/templates';
 import { genSets, getPrev, getPrevAcc, getPrevRest, fmtDate, fmtSec, todayStr } from '../data/utils';
 import { roundInc } from '../data/utils';
-import SetRow from './SetRow';
-import RestTimer from './RestTimer';
 import CycleDetail from './CycleDetail';
 
-export default function Workout({ state, setState, timer, onShowPlates }) {
+export default function Workout({ state, setState, timer, onShowPlates, openActive, onLeaveActive }) {
   const [cycleIdx, setCycleIdx] = useState(null);
   const [pending, setPending] = useState(false);
   const [selectedDay, setSelectedDay] = useState(0);
 
-  // If active workout, auto-open that cycle
+  // Open active workout when triggered from floating bar
   useEffect(() => {
-    if (state.activeWorkout && cycleIdx == null) {
+    if (openActive && state.activeWorkout) {
       setCycleIdx(state.activeWorkout.cycleIdx);
+      const cy = state.cycles[state.activeWorkout.cycleIdx];
+      if (cy) {
+        const sd = state.activeWorkout.dayIndex;
+        setSelectedDay(sd >= 0 ? sd : 0);
+      }
     }
-  }, [state.activeWorkout, cycleIdx]);
+  }, [openActive]);
 
   // Cycle list view
   if (cycleIdx == null && !pending) {
@@ -34,7 +37,7 @@ export default function Workout({ state, setState, timer, onShowPlates }) {
     cycleIdx={cycleIdx} pending={pending}
     selectedDay={selectedDay} setSelectedDay={setSelectedDay}
     onShowPlates={onShowPlates}
-    onBack={() => { setCycleIdx(null); setPending(false); }}
+    onBack={() => { setCycleIdx(null); setPending(false); if (onLeaveActive) onLeaveActive(); }}
     onCycleCreated={(newIdx) => { setCycleIdx(newIdx); setPending(false); }}
   />;
 }

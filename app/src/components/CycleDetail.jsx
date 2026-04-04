@@ -3,9 +3,12 @@ import { TPL, PMAP, ACCS, T1K } from '../data/templates';
 import { genSets, getPrev, getPrevAcc, getPrevRest, fmtDate, fmtSec, todayStr, roundInc } from '../data/utils';
 import SetRow from './SetRow';
 import RestTimer from './RestTimer';
+import AccPicker from './AccPicker';
+import SwipeRow from './SwipeRow';
 
 export default function CycleDetail({ state, setState, timer, cycleIdx, pending, selectedDay, setSelectedDay, onShowPlates, onBack, onCycleCreated }) {
   const [showSettings, setShowSettings] = useState(false);
+  const [showAccPicker, setShowAccPicker] = useState(false);
   const woTimerRef = useRef(null);
   const [elapsed, setElapsed] = useState(0);
 
@@ -26,33 +29,43 @@ export default function CycleDetail({ state, setState, timer, cycleIdx, pending,
     return () => { if (woTimerRef.current) clearInterval(woTimerRef.current); };
   }, [isAW, state.activeWorkout?.startedAt]);
 
-  const getCycleRest = () => cycle?.restSec || state.restSec || 120;
+  const getRestByType = (type) => {
+    if (type === 'T1') return cycle?.restSecT1 || state.restSecT1 || 180;
+    if (type === 'T2') return cycle?.restSecT2 || state.restSecT2 || 120;
+    return cycle?.restSecAcc || state.restSecAcc || 90;
+  };
+  const getCycleRest = (type) => type ? getRestByType(type) : (cycle?.restSec || state.restSec || 120);
 
-  const defaultSetData = (key) => {
+  const defaultSetData = (key, type) => {
     const tid = pending ? templates[selectedDay] : cycle?.days[selectedDay]?.templateId;
-    const defRest = getPrevRest(state.cycles, tid || '', key, getCycleRest());
+    const defRest = getPrevRest(state.cycles, tid || '', key, getCycleRest(type));
     return { done: false, failed: false, rpe: '', aw: null, ar: null, amr: null, rest: defRest };
   };
 
-  const getAW = (ei, si) => {
+  const getAW = (ei, si, type) => {
     if (!state.activeWorkout) return null;
     const k = `${ei}_${si}`;
-    return state.activeWorkout.sets[k] || defaultSetData(k);
+    return state.activeWorkout.sets[k] || defaultSetData(k, type);
   };
 
   const getAWA = (ai, si) => {
     if (!state.activeWorkout) return null;
     const k = `a${ai}_${si}`;
-    return state.activeWorkout.sets[k] || defaultSetData(k);
+    return state.activeWorkout.sets[k] || defaultSetData(k, 'Acc');
   };
 
-  const updateAW = (key, field, value) => {
+  const updateAW = (key, field, value, type) => {
     setState(prev => {
       const next = JSON.parse(JSON.stringify(prev));
       if (!next.activeWorkout?.sets) return prev;
       if (!next.activeWorkout.sets[key]) {
         const tid = pending ? templates[selectedDay] : next.cycles[cycleIdx]?.days[selectedDay]?.templateId;
-        const defRest = getPrevRest(next.cycles, tid || '', key, next.cycles[cycleIdx]?.restSec || next.restSec || 120);
+        const cy = next.cycles[cycleIdx];
+        const restByType = type === 'T1' ? (cy?.restSecT1 || next.restSecT1 || 180)
+          : type === 'T2' ? (cy?.restSecT2 || next.restSecT2 || 120)
+          : type === 'Acc' ? (cy?.restSecAcc || next.restSecAcc || 90)
+          : (cy?.restSec || next.restSec || 120);
+        const defRest = getPrevRest(next.cycles, tid || '', key, restByType);
         next.activeWorkout.sets[key] = { done: false, failed: false, rpe: '', aw: null, ar: null, amr: null, rest: defRest };
       }
       next.activeWorkout.sets[key][field] = value;
@@ -60,12 +73,12 @@ export default function CycleDetail({ state, setState, timer, cycleIdx, pending,
     });
   };
 
-  const toggleDone = (key, ei, si) => {
-    const sd = getAW(ei, si);
+  const toggleDone = (key, ei, si, type) => {
+    const sd = getAW(ei, si, type);
     const newDone = !sd.done;
-    updateAW(key, 'done', newDone);
+    updateAW(key, 'done', newDone, type);
     if (newDone) {
-      const rest = sd.rest || getCycleRest();
+      const rest = sd.rest || getCycleRest(type);
       timer.start(key, rest);
     }
   };
@@ -80,13 +93,44 @@ export default function CycleDetail({ state, setState, timer, cycleIdx, pending,
       return next;
     });
     if (newDone) {
-      const rest = sd.rest || getCycleRest();
+      const rest = sd.rest || getCycleRest('Acc');
       timer.start(key, rest);
     }
   };
 
   const changeSetRest = (key, val) => {
     updateAW(key, 'rest', val);
+  };
+
+  const addAcc = (acc) => {
+    setState(prev => {
+      const next = JSON.parse(JSON.stringify(prev));
+      if (!next.activeWorkout?.customAccs) next.activeWorkout.customAccs = [];
+      next.activeWorkout.customAccs.push(acc);
+      return next;
+    });
+  };
+
+  const removeAcc = (ai) => {
+    setState(prev => {
+      const next = JSON.parse(JSON.stringify(prev));
+      if (!next.activeWorkout?.customAccs) return prev;
+      next.activeWorkout.customAccs.splice(ai, 1);
+      // Clean up set data for removed and shifted accessories
+      const sets = next.activeWorkout.sets;
+      const newSets = {};
+      for (const [k, v] of Object.entries(sets)) {
+        if (!k.startsWith('a')) { newSets[k] = v; continue; }
+        const m = k.match(/^a(\d+)_(\d+)$/);
+        if (!m) { newSets[k] = v; continue; }
+        const idx = +m[1], si = +m[2];
+        if (idx === ai) continue;
+        const newIdx = idx > ai ? idx - 1 : idx;
+        newSets[`a${newIdx}_${si}`] = v;
+      }
+      next.activeWorkout.sets = newSets;
+      return next;
+    });
   };
 
   const closeExistingCycle = (prev) => {
@@ -114,7 +158,7 @@ export default function CycleDetail({ state, setState, timer, cycleIdx, pending,
         });
         createdIdx = next.cycles.length - 1;
         const tid = tpls[di];
-        next.activeWorkout = { cycleIdx: createdIdx, dayIndex: di, templateId: tid, startedAt: Date.now(), sets: {} };
+        next.activeWorkout = { cycleIdx: createdIdx, dayIndex: di, templateId: tid, startedAt: Date.now(), sets: {}, customAccs: ACCS[tid] ? [...ACCS[tid]] : [] };
         return next;
       });
       setTimeout(() => { if (createdIdx != null) onCycleCreated(createdIdx); }, 0);
@@ -122,7 +166,7 @@ export default function CycleDetail({ state, setState, timer, cycleIdx, pending,
       setState(prev => {
         const next = JSON.parse(JSON.stringify(prev));
         const tid = next.cycles[cycleIdx].days[di].templateId;
-        next.activeWorkout = { cycleIdx, dayIndex: di, templateId: tid, startedAt: Date.now(), sets: {} };
+        next.activeWorkout = { cycleIdx, dayIndex: di, templateId: tid, startedAt: Date.now(), sets: {}, customAccs: ACCS[tid] ? [...ACCS[tid]] : [] };
         return next;
       });
     }
@@ -137,7 +181,7 @@ export default function CycleDetail({ state, setState, timer, cycleIdx, pending,
       const day = cy.days[aw.dayIndex];
       const tpl = TPL[day.templateId];
       const exs = genSets(tpl, cy.tm, next.unit);
-      const accs = ACCS[day.templateId] || [];
+      const awAccs = aw.customAccs || ACCS[day.templateId] || [];
 
       day.completed = true;
       day.date = todayStr();
@@ -153,7 +197,7 @@ export default function CycleDetail({ state, setState, timer, cycleIdx, pending,
           };
         })
       }));
-      day.accessories = accs.map((acc, ai) => ({
+      day.accessories = awAccs.map((acc, ai) => ({
         name: acc.n,
         sets: Array.from({ length: acc.s }, (_, si) => {
           const sd = aw.sets[`a${ai}_${si}`] || {};
@@ -238,7 +282,7 @@ export default function CycleDetail({ state, setState, timer, cycleIdx, pending,
   const tplId = currentDay.templateId;
   const tpl = TPL[tplId];
   const exs = genSets(tpl, tm, state.unit);
-  const accs = ACCS[tplId] || [];
+  const accs = isThisActive && state.activeWorkout?.customAccs ? state.activeWorkout.customAccs : (ACCS[tplId] || []);
 
   return (
     <div>
@@ -270,10 +314,16 @@ export default function CycleDetail({ state, setState, timer, cycleIdx, pending,
             <div className="fg"><label className="fl">DL TM</label><input type="number" className="fi" value={tm.deadlift} onChange={e => { setState(p => { const n = JSON.parse(JSON.stringify(p)); n.cycles[cycleIdx].tm.deadlift = +e.target.value; return n; }); }} /></div>
             <div className="fg"><label className="fl">OHP TM</label><input type="number" className="fi" value={tm.ohp} onChange={e => { setState(p => { const n = JSON.parse(JSON.stringify(p)); n.cycles[cycleIdx].tm.ohp = +e.target.value; return n; }); }} /></div>
           </div>
-          <div className="fg" style={{ marginTop: 8 }}>
-            <label className="fl">Rest Timer (sec)</label>
-            <input type="number" className="fi" value={cycle.restSec || state.restSec}
-              onChange={e => { setState(p => { const n = JSON.parse(JSON.stringify(p)); n.cycles[cycleIdx].restSec = +e.target.value; return n; }); }} />
+          <div style={{ marginTop: 8 }}>
+            <label className="fl" style={{ marginBottom: 6, display: 'block' }}>Rest Timer (sec)</label>
+            <div className="fr">
+              <div className="fg"><label className="fl">T1</label><input type="number" className="fi" value={cycle.restSecT1 || state.restSecT1 || 180}
+                onChange={e => { setState(p => { const n = JSON.parse(JSON.stringify(p)); n.cycles[cycleIdx].restSecT1 = +e.target.value; return n; }); }} /></div>
+              <div className="fg"><label className="fl">T2</label><input type="number" className="fi" value={cycle.restSecT2 || state.restSecT2 || 120}
+                onChange={e => { setState(p => { const n = JSON.parse(JSON.stringify(p)); n.cycles[cycleIdx].restSecT2 = +e.target.value; return n; }); }} /></div>
+              <div className="fg"><label className="fl">Acc</label><input type="number" className="fi" value={cycle.restSecAcc || state.restSecAcc || 90}
+                onChange={e => { setState(p => { const n = JSON.parse(JSON.stringify(p)); n.cycles[cycleIdx].restSecAcc = +e.target.value; return n; }); }} /></div>
+            </div>
           </div>
         </div>
       )}
@@ -350,18 +400,18 @@ export default function CycleDetail({ state, setState, timer, cycleIdx, pending,
           </div>
           {ex.sets.map((s, si) => {
             const key = `${ei}_${si}`;
-            const sd = isThisActive ? getAW(ei, si) : null;
+            const sd = isThisActive ? getAW(ei, si, ex.type) : null;
             const prev = getPrev(state.cycles, tplId, ei, si);
             return (
               <div key={si}>
                 <SetRow idx={si} weight={s.w} reps={s.r} prev={prev} isAmrap={s.amrap}
                   sd={sd} isActive={isThisActive}
-                  onField={(f, v) => updateAW(key, f, v)}
-                  onToggleDone={() => toggleDone(key, ei, si)}
-                  onToggleFail={() => updateAW(key, 'failed', !(sd?.failed))}
+                  onField={(f, v) => updateAW(key, f, v, ex.type)}
+                  onToggleDone={() => toggleDone(key, ei, si, ex.type)}
+                  onToggleFail={() => updateAW(key, 'failed', !(sd?.failed), ex.type)}
                   onShowPlates={onShowPlates} />
                 {si < ex.sets.length - 1 && (
-                  <RestTimer timerKey={key} restSec={sd?.rest || getCycleRest()}
+                  <RestTimer timerKey={key} restSec={sd?.rest || getCycleRest(ex.type)}
                     activeKey={timer.activeKey} remaining={timer.remaining} total={timer.total}
                     onStart={timer.start} onStop={timer.stop} onAdjust={timer.adjust}
                     onChangeRest={changeSetRest} isActive={isThisActive} />
@@ -373,42 +423,55 @@ export default function CycleDetail({ state, setState, timer, cycleIdx, pending,
       ))}
 
       {/* Accessories */}
-      {!currentDay.completed && accs.length > 0 && (
+      {!currentDay.completed && (
         <div className="acc-blk">
-          <div style={{ fontSize: '.7em', color: 'var(--dim)', marginBottom: 8, textTransform: 'uppercase', fontWeight: 600 }}>Accessories</div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+            <div style={{ fontSize: '.7em', color: 'var(--dim)', textTransform: 'uppercase', fontWeight: 600 }}>Accessories</div>
+            {isThisActive && (
+              <button onClick={() => setShowAccPicker(true)}
+                style={{ padding: '3px 10px', borderRadius: 6, border: '1px dashed var(--accent)', background: 'none', color: 'var(--accent)', fontSize: '.7em', fontWeight: 600, cursor: 'pointer' }}>
+                + Add
+              </button>
+            )}
+          </div>
           {accs.map((acc, ai) => (
-            <div key={ai} className="ex-block">
-              <div className="acc-hd">
-                <span className="nm">{acc.n}</span>
-                {acc.pp && <span className="acc-tag">{acc.pp}</span>}
+            <SwipeRow key={`${acc.n}_${ai}`} onDelete={() => removeAcc(ai)} enabled={isThisActive}>
+              <div className="ex-block">
+                <div className="acc-hd">
+                  <span className="nm">{acc.n}</span>
+                  {acc.pp && <span className="acc-tag">{acc.pp}</span>}
+                </div>
+                <div className="sh">
+                  <span className="sh-n">#</span><span className="sh-w">Wt</span><span className="sh-r">Reps</span>
+                  <span className="sh-p">Prev</span><span className="sh-rpe">RPE</span><span className="sh-f"></span><span className="sh-c"></span>
+                </div>
+                {Array.from({ length: acc.s }, (_, si) => {
+                  const key = `a${ai}_${si}`;
+                  const sd = isThisActive ? getAWA(ai, si) : null;
+                  const prev = getPrevAcc(state.cycles, tplId, ai, si);
+                  return (
+                    <div key={si}>
+                      <SetRow idx={si} weight={sd?.aw || 0} reps={sd?.ar || acc.r} prev={prev} isAmrap={false}
+                        sd={sd} isActive={isThisActive}
+                        onField={(f, v) => { setState(p => { const n = JSON.parse(JSON.stringify(p)); if (!n.activeWorkout.sets[key]) n.activeWorkout.sets[key] = {}; n.activeWorkout.sets[key][f] = v; return n; }); }}
+                        onToggleDone={() => toggleAccDone(key, ai, si)}
+                        onToggleFail={() => { setState(p => { const n = JSON.parse(JSON.stringify(p)); if (!n.activeWorkout.sets[key]) n.activeWorkout.sets[key] = {}; n.activeWorkout.sets[key].failed = !(sd?.failed); return n; }); }}
+                        onShowPlates={onShowPlates} />
+                      {si < acc.s - 1 && (
+                        <RestTimer timerKey={key} restSec={sd?.rest || getCycleRest('Acc')}
+                          activeKey={timer.activeKey} remaining={timer.remaining} total={timer.total}
+                          onStart={timer.start} onStop={timer.stop} onAdjust={timer.adjust}
+                          onChangeRest={changeSetRest} isActive={isThisActive} />
+                      )}
+                    </div>
+                  );
+                })}
               </div>
-              <div className="sh">
-                <span className="sh-n">#</span><span className="sh-w">Wt</span><span className="sh-r">Reps</span>
-                <span className="sh-p">Prev</span><span className="sh-rpe">RPE</span><span className="sh-f"></span><span className="sh-c"></span>
-              </div>
-              {Array.from({ length: acc.s }, (_, si) => {
-                const key = `a${ai}_${si}`;
-                const sd = isThisActive ? getAWA(ai, si) : null;
-                const prev = getPrevAcc(state.cycles, tplId, ai, si);
-                return (
-                  <div key={si}>
-                    <SetRow idx={si} weight={sd?.aw || 0} reps={sd?.ar || acc.r} prev={prev} isAmrap={false}
-                      sd={sd} isActive={isThisActive}
-                      onField={(f, v) => { setState(p => { const n = JSON.parse(JSON.stringify(p)); if (!n.activeWorkout.sets[key]) n.activeWorkout.sets[key] = {}; n.activeWorkout.sets[key][f] = v; return n; }); }}
-                      onToggleDone={() => toggleAccDone(key, ai, si)}
-                      onToggleFail={() => { setState(p => { const n = JSON.parse(JSON.stringify(p)); if (!n.activeWorkout.sets[key]) n.activeWorkout.sets[key] = {}; n.activeWorkout.sets[key].failed = !(sd?.failed); return n; }); }}
-                      onShowPlates={onShowPlates} />
-                    {si < acc.s - 1 && (
-                      <RestTimer timerKey={key} restSec={sd?.rest || getCycleRest()}
-                        activeKey={timer.activeKey} remaining={timer.remaining} total={timer.total}
-                        onStart={timer.start} onStop={timer.stop} onAdjust={timer.adjust}
-                        onChangeRest={changeSetRest} isActive={isThisActive} />
-                    )}
-                  </div>
-                );
-              })}
-            </div>
+            </SwipeRow>
           ))}
+          {accs.length === 0 && isThisActive && (
+            <div style={{ textAlign: 'center', padding: 16, color: 'var(--dim)', fontSize: '.8em' }}>No accessories. Tap + Add to add exercises.</div>
+          )}
         </div>
       )}
 
@@ -418,6 +481,8 @@ export default function CycleDetail({ state, setState, timer, cycleIdx, pending,
           <button className="btn btn-o btn-s" style={{ width: '100%', marginTop: 8 }} onClick={cancelWorkout}>Cancel</button>
         </>
       )}
+
+      {showAccPicker && <AccPicker onAdd={addAcc} onClose={() => setShowAccPicker(false)} />}
     </div>
   );
 }

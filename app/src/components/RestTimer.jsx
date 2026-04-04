@@ -17,8 +17,8 @@ export default function RestTimer({ timerKey, restSec, activeKey, remaining, tot
         <div style={{ flex: 1, height: 3, background: 'var(--border)', borderRadius: 2, overflow: 'hidden' }}>
           <div style={{ height: '100%', width: `${Math.min(pct, 100)}%`, background: over ? 'var(--fail)' : 'var(--success)', transition: 'width 1s linear' }} />
         </div>
-        <button className="rta" onClick={() => onAdjust(-15)} style={{ width: 24, height: 24, fontSize: '.75em' }}>-</button>
-        <button className="rta" onClick={() => onAdjust(15)} style={{ width: 24, height: 24, fontSize: '.75em' }}>+</button>
+        <button className="rta" onClick={() => onAdjust(-30)} style={{ width: 24, height: 24, fontSize: '.75em' }}>-</button>
+        <button className="rta" onClick={() => onAdjust(30)} style={{ width: 24, height: 24, fontSize: '.75em' }}>+</button>
         <button className="rts" onClick={onStop} style={{ padding: '3px 8px', fontSize: '.7em' }}>Skip</button>
       </div>
     );

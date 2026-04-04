@@ -1,6 +1,8 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useStore } from './hooks/useStore';
 import { useTimer } from './hooks/useTimer';
+import { TPL } from './data/templates';
+import { fmtSec } from './data/utils';
 import Home from './components/Home';
 import Workout from './components/Workout';
 import History from './components/History';
@@ -22,13 +24,31 @@ const TABS = [
 export default function App() {
   const { state, setState } = useStore();
   const timer = useTimer();
-  const [tab, setTab] = useState(state.activeWorkout ? 'workout' : 'home');
+  const [tab, setTab] = useState('home');
   const [plateWeight, setPlateWeight] = useState(null);
+  const [openActive, setOpenActive] = useState(0);
+
+  const aw = state.activeWorkout;
+  const awTpl = aw ? TPL[aw.templateId] : null;
+  const showFloating = aw && !(tab === 'workout' && openActive);
+
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    if (!aw) return;
+    const iv = setInterval(() => setTick(t => t + 1), 1000);
+    return () => clearInterval(iv);
+  }, [!!aw]);
+  const awElapsed = aw ? Math.floor((Date.now() - aw.startedAt) / 1000) : 0;
+
+  const goToActiveWorkout = () => {
+    setTab('workout');
+    setOpenActive(prev => prev + 1);
+  };
 
   const renderTab = () => {
     switch (tab) {
       case 'home': return <Home />;
-      case 'workout': return <Workout state={state} setState={setState} timer={timer} onShowPlates={setPlateWeight} />;
+      case 'workout': return <Workout state={state} setState={setState} timer={timer} onShowPlates={setPlateWeight} openActive={openActive} onLeaveActive={() => setOpenActive(0)} />;
       case 'history': return <History state={state} />;
       case 'tm': return <WeeklyTM state={state} setState={setState} />;
       case 'settings': return <Settings state={state} setState={setState} />;
@@ -44,13 +64,26 @@ export default function App() {
         <div className="sub">Strength Training Tracker</div>
       </div>
 
-      <div className="tc active" style={{ display: 'block' }}>
+      <div className="tc active" style={{ display: 'block', paddingBottom: showFloating ? 56 : 0 }}>
         {renderTab()}
       </div>
 
+      {showFloating && (
+        <div className="aw-float" onClick={goToActiveWorkout}>
+          <div className="aw-float-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" width="16" height="16"><path d="M6 4v16M18 4v16M6 12h12M2 8h4M18 8h4M2 16h4M18 16h4"/></svg>
+          </div>
+          <div className="aw-float-info">
+            <div className="aw-float-title">{awTpl?.label || 'Workout'}</div>
+            <div className="aw-float-sub">In progress</div>
+          </div>
+          <div className="aw-float-time">{fmtSec(awElapsed)}</div>
+        </div>
+      )}
+
       <div className="tbar">
         {TABS.map(t => (
-          <button key={t.key} className={`tbtn${tab === t.key ? ' active' : ''}`} onClick={() => setTab(t.key)}>
+          <button key={t.key} className={`tbtn${tab === t.key ? ' active' : ''}`} onClick={() => { setTab(t.key); if (t.key !== 'workout') setOpenActive(0); }}>
             {t.icon}{t.label}
           </button>
         ))}

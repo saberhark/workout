@@ -2,6 +2,7 @@ import { useState, useCallback } from 'react';
 
 const DEFAULT = {
   unit: 'Lbs', routine: '5 Day', restSec: 120,
+  restSecT1: 180, restSecT2: 120, restSecAcc: 90,
   pSmn: 3, pSmx: 5, pBig: 6,
   tm: { bench: 330, ohp: 195, deadlift: 420, squat: 335 },
   cycles: [], activeWorkout: null, tmOverrides: {},
