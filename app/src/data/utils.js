@@ -72,6 +72,47 @@ export function getPrevRest(cycles, tid, key, defaultSec) {
   return defaultSec;
 }
 
+export function est1RM(weight, reps) {
+  if (reps <= 0 || weight <= 0) return 0;
+  if (reps === 1) return weight;
+  return Math.round(weight * (1 + reps / 30) * 10) / 10;
+}
+
+export function getAmrapBest(cycles, exerciseName) {
+  let best = 0;
+  for (const cy of cycles) {
+    for (const d of cy.days) {
+      if (!d.completed || !d.exercises) continue;
+      for (const ex of d.exercises) {
+        if (ex.name !== exerciseName) continue;
+        for (const s of ex.sets) {
+          if (s.amrap && s.reps > best) best = s.reps;
+        }
+      }
+    }
+  }
+  return best;
+}
+
+export function getRecentByRoutine(cycles) {
+  const result = {};
+  for (let c = cycles.length - 1; c >= 0; c--) {
+    const cy = cycles[c];
+    const routine = cy.routine;
+    if (result[routine]) continue;
+    const lastDay = [...cy.days].reverse().find(d => d.completed);
+    if (lastDay) {
+      result[routine] = {
+        date: lastDay.date,
+        label: TPL[lastDay.templateId]?.label || lastDay.templateId,
+        daysCompleted: cy.days.filter(d => d.completed).length,
+        totalDays: cy.days.length
+      };
+    }
+  }
+  return result;
+}
+
 export function calcPlates(weight, unit) {
   const bar = unit === 'Lbs' ? 45 : 20;
   const plates = unit === 'Lbs' ? [45, 35, 25, 10, 5, 2.5] : [25, 20, 15, 10, 5, 2.5, 1.25];

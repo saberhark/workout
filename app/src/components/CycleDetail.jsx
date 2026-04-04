@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { TPL, PMAP, ACCS, T1K } from '../data/templates';
-import { genSets, getPrev, getPrevAcc, getPrevRest, fmtDate, fmtSec, todayStr, roundInc } from '../data/utils';
+import { genSets, getPrev, getPrevAcc, getPrevRest, fmtDate, fmtSec, todayStr, roundInc, est1RM, getAmrapBest } from '../data/utils';
 import SetRow from './SetRow';
 import RestTimer from './RestTimer';
 import AccPicker from './AccPicker';
@@ -112,11 +112,11 @@ export default function CycleDetail({ state, setState, timer, cycleIdx, pending,
   };
 
   const removeAcc = (ai) => {
+    if (!confirm(`Remove ${state.activeWorkout?.customAccs?.[ai]?.n || 'this exercise'}?`)) return;
     setState(prev => {
       const next = JSON.parse(JSON.stringify(prev));
       if (!next.activeWorkout?.customAccs) return prev;
       next.activeWorkout.customAccs.splice(ai, 1);
-      // Clean up set data for removed and shifted accessories
       const sets = next.activeWorkout.sets;
       const newSets = {};
       for (const [k, v] of Object.entries(sets)) {
@@ -129,6 +129,24 @@ export default function CycleDetail({ state, setState, timer, cycleIdx, pending,
         newSets[`a${newIdx}_${si}`] = v;
       }
       next.activeWorkout.sets = newSets;
+      return next;
+    });
+  };
+
+  const removeAccSet = (ai, si) => {
+    setState(prev => {
+      const next = JSON.parse(JSON.stringify(prev));
+      if (!next.activeWorkout?.customAccs) return prev;
+      const acc = next.activeWorkout.customAccs[ai];
+      if (!acc || acc.s <= 1) return prev;
+      acc.s -= 1;
+      // Remove set data for deleted index, shift higher ones down
+      const sets = next.activeWorkout.sets;
+      delete sets[`a${ai}_${si}`];
+      for (let s = si + 1; s <= acc.s; s++) {
+        const old = `a${ai}_${s}`;
+        if (sets[old]) { sets[`a${ai}_${s - 1}`] = sets[old]; delete sets[old]; }
+      }
       return next;
     });
   };
@@ -402,6 +420,11 @@ export default function CycleDetail({ state, setState, timer, cycleIdx, pending,
             const key = `${ei}_${si}`;
             const sd = isThisActive ? getAW(ei, si, ex.type) : null;
             const prev = getPrev(state.cycles, tplId, ei, si);
+            const amrapReps = s.amrap && sd?.done ? (sd.amr ?? sd.ar ?? 0) : 0;
+            const amrapWeight = s.amrap && sd?.done ? (sd.aw ?? s.w) : 0;
+            const prevBest = s.amrap ? getAmrapBest(state.cycles, ex.name) : 0;
+            const isPR = s.amrap && sd?.done && amrapReps > 0 && amrapReps > prevBest;
+            const e1rm = s.amrap && amrapReps > 0 ? est1RM(amrapWeight, amrapReps) : 0;
             return (
               <div key={si}>
                 <SetRow idx={si} weight={s.w} reps={s.r} prev={prev} isAmrap={s.amrap}
@@ -410,6 +433,16 @@ export default function CycleDetail({ state, setState, timer, cycleIdx, pending,
                   onToggleDone={() => toggleDone(key, ei, si, ex.type)}
                   onToggleFail={() => updateAW(key, 'failed', !(sd?.failed), ex.type)}
                   onShowPlates={onShowPlates} />
+                {isPR && (
+                  <div className="pr-badge">
+                    PR! {ex.name} x{amrapReps} (prev best: {prevBest || '-'})
+                  </div>
+                )}
+                {s.amrap && sd?.done && e1rm > 0 && (
+                  <div className="e1rm-row">
+                    Est. 1RM: <strong>{e1rm} {state.unit === 'Lbs' ? 'lbs' : 'kg'}</strong>
+                  </div>
+                )}
                 {si < ex.sets.length - 1 && (
                   <RestTimer timerKey={key} restSec={sd?.rest || getCycleRest(ex.type)}
                     activeKey={timer.activeKey} remaining={timer.remaining} total={timer.total}
@@ -435,22 +468,28 @@ export default function CycleDetail({ state, setState, timer, cycleIdx, pending,
             )}
           </div>
           {accs.map((acc, ai) => (
-            <SwipeRow key={`${acc.n}_${ai}`} onDelete={() => removeAcc(ai)} enabled={isThisActive}>
-              <div className="ex-block">
-                <div className="acc-hd">
-                  <span className="nm">{acc.n}</span>
-                  {acc.pp && <span className="acc-tag">{acc.pp}</span>}
-                </div>
-                <div className="sh">
-                  <span className="sh-n">#</span><span className="sh-w">Wt</span><span className="sh-r">Reps</span>
-                  <span className="sh-p">Prev</span><span className="sh-rpe">RPE</span><span className="sh-f"></span><span className="sh-c"></span>
-                </div>
-                {Array.from({ length: acc.s }, (_, si) => {
-                  const key = `a${ai}_${si}`;
-                  const sd = isThisActive ? getAWA(ai, si) : null;
-                  const prev = getPrevAcc(state.cycles, tplId, ai, si, acc.n);
-                  return (
-                    <div key={si}>
+            <div key={`${acc.n}_${ai}`} className="ex-block">
+              <div className="acc-hd">
+                <span className="nm">{acc.n}</span>
+                {acc.pp && <span className="acc-tag">{acc.pp}</span>}
+                {isThisActive && (
+                  <button onClick={() => removeAcc(ai)}
+                    style={{ marginLeft: 'auto', background: 'none', border: 'none', color: 'var(--dim)', fontSize: '1.1em', cursor: 'pointer', padding: '0 4px', lineHeight: 1 }}>
+                    &middot;&middot;&middot;
+                  </button>
+                )}
+              </div>
+              <div className="sh">
+                <span className="sh-n">#</span><span className="sh-w">Wt</span><span className="sh-r">Reps</span>
+                <span className="sh-p">Prev</span><span className="sh-rpe">RPE</span><span className="sh-f"></span><span className="sh-c"></span>
+              </div>
+              {Array.from({ length: acc.s }, (_, si) => {
+                const key = `a${ai}_${si}`;
+                const sd = isThisActive ? getAWA(ai, si) : null;
+                const prev = getPrevAcc(state.cycles, tplId, ai, si, acc.n);
+                return (
+                  <SwipeRow key={si} onDelete={() => removeAccSet(ai, si)} enabled={isThisActive}>
+                    <div>
                       <SetRow idx={si} weight={sd?.aw || 0} reps={sd?.ar || acc.r} prev={prev} isAmrap={false}
                         sd={sd} isActive={isThisActive}
                         onField={(f, v) => { setState(p => { const n = JSON.parse(JSON.stringify(p)); if (!n.activeWorkout.sets[key]) n.activeWorkout.sets[key] = {}; n.activeWorkout.sets[key][f] = v; return n; }); }}
@@ -464,10 +503,10 @@ export default function CycleDetail({ state, setState, timer, cycleIdx, pending,
                           onChangeRest={changeSetRest} isActive={isThisActive} />
                       )}
                     </div>
-                  );
-                })}
-              </div>
-            </SwipeRow>
+                  </SwipeRow>
+                );
+              })}
+            </div>
           ))}
           {accs.length === 0 && isThisActive && (
             <div style={{ textAlign: 'center', padding: 16, color: 'var(--dim)', fontSize: '.8em' }}>No accessories. Tap + Add to add exercises.</div>
