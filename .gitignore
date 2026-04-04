@@ -13,6 +13,8 @@ Thumbs.db
 # Build
 twa/
 node_modules/
+app/dist/
+app/node_modules/
 
 # Store assets (screenshots, graphics)
 feature-graphic.png
