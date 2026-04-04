@@ -1,7 +1,4 @@
 import { useState, useEffect } from 'react';
-import { TPL, PMAP, ACCS, T1K } from '../data/templates';
-import { genSets, getPrev, getPrevAcc, getPrevRest, fmtDate, fmtSec, todayStr } from '../data/utils';
-import { roundInc } from '../data/utils';
 import CycleDetail from './CycleDetail';
 
 export default function Workout({ state, setState, timer, onShowPlates, openActive, onLeaveActive }) {

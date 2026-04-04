@@ -46,12 +46,16 @@ export function getPrev(cycles, tid, ei, si) {
   return null;
 }
 
-export function getPrevAcc(cycles, tid, ai, si) {
+export function getPrevAcc(cycles, tid, ai, si, accName) {
   for (let c = cycles.length - 1; c >= 0; c--) {
     for (let d = cycles[c].days.length - 1; d >= 0; d--) {
       const day = cycles[c].days[d];
-      if (day.templateId === tid && day.completed && day.accessories?.[ai]?.sets[si])
-        return day.accessories[ai].sets[si];
+      if (day.templateId !== tid || !day.completed || !day.accessories) continue;
+      // Match by name first, fallback to index
+      const match = accName
+        ? day.accessories.find(a => a.name === accName)
+        : day.accessories[ai];
+      if (match?.sets[si]) return match.sets[si];
     }
   }
   return null;

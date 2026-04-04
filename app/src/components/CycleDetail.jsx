@@ -448,7 +448,7 @@ export default function CycleDetail({ state, setState, timer, cycleIdx, pending,
                 {Array.from({ length: acc.s }, (_, si) => {
                   const key = `a${ai}_${si}`;
                   const sd = isThisActive ? getAWA(ai, si) : null;
-                  const prev = getPrevAcc(state.cycles, tplId, ai, si);
+                  const prev = getPrevAcc(state.cycles, tplId, ai, si, acc.n);
                   return (
                     <div key={si}>
                       <SetRow idx={si} weight={sd?.aw || 0} reps={sd?.ar || acc.r} prev={prev} isAmrap={false}
