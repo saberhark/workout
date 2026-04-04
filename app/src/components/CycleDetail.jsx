@@ -381,20 +381,48 @@ export default function CycleDetail({ state, setState, timer, cycleIdx, pending,
           <div className="card" style={{ textAlign: 'center', color: 'var(--success)', fontWeight: 600 }}>
             Completed{currentDay.date ? ` on ${fmtDate(currentDay.date)}` : ''}
           </div>
-          {currentDay.exercises?.map((ex, i) => (
-            <div key={i} className="ex-block">
-              <div className="ex-name">{ex.name} ({ex.type})</div>
-              {ex.sets.map((s, j) => (
-                <div key={j} className={`sr${s.amrap ? ' amrap' : ''}${s.done ? ' done' : ''}`}>
-                  <span className="sn">{j + 1}</span>
-                  <span style={{ fontSize: '.8em', fontWeight: 600, width: 52, textAlign: 'center' }}>{s.weight}</span>
-                  <span style={{ fontSize: '.8em', width: 40, textAlign: 'center' }}>x{s.reps}{s.amrap ? ' (1+)' : ''}</span>
-                  <span className="sp">{s.rpe ? `RPE ${s.rpe}` : ''}</span>
-                  {s.failed && <span style={{ color: 'var(--fail)', fontSize: '.7em', fontWeight: 700 }}>F</span>}
+          {currentDay.exercises?.map((ex, i) => {
+            const amSet = ex.sets.find(s => s.amrap);
+            const e1rm = amSet && amSet.reps > 0 ? est1RM(amSet.weight, amSet.reps) : 0;
+            return (
+              <div key={i} className="ex-block">
+                <div className="ex-name">{ex.name} ({ex.type})</div>
+                {ex.sets.map((s, j) => (
+                  <div key={j} className={`sr${s.amrap ? ' amrap' : ''}${s.done ? ' done' : ''}`}>
+                    <span className="sn">{j + 1}</span>
+                    <span style={{ fontSize: '.8em', fontWeight: 600, width: 52, textAlign: 'center' }}>{s.weight}</span>
+                    <span style={{ fontSize: '.8em', width: 40, textAlign: 'center' }}>x{s.reps}{s.amrap ? ' (1+)' : ''}</span>
+                    <span className="sp">{s.rpe ? `RPE ${s.rpe}` : ''}</span>
+                    {s.failed && <span style={{ color: 'var(--fail)', fontSize: '.7em', fontWeight: 700 }}>F</span>}
+                  </div>
+                ))}
+                {e1rm > 0 && (
+                  <div className="e1rm-row">Est. 1RM: <strong>{e1rm} {state.unit === 'Lbs' ? 'lbs' : 'kg'}</strong></div>
+                )}
+              </div>
+            );
+          })}
+          {currentDay.accessories?.length > 0 && (
+            <div className="acc-blk">
+              <div style={{ fontSize: '.7em', color: 'var(--dim)', marginBottom: 8, textTransform: 'uppercase', fontWeight: 600 }}>Accessories</div>
+              {currentDay.accessories.map((acc, i) => (
+                <div key={i} className="ex-block">
+                  <div className="acc-hd">
+                    <span className="nm">{acc.name}</span>
+                  </div>
+                  {acc.sets.map((s, j) => (
+                    <div key={j} className={`sr${s.done ? ' done' : ''}${s.failed ? ' failed' : ''}`}>
+                      <span className="sn">{j + 1}</span>
+                      <span style={{ fontSize: '.8em', fontWeight: 600, width: 52, textAlign: 'center' }}>{s.weight || '-'}</span>
+                      <span style={{ fontSize: '.8em', width: 40, textAlign: 'center' }}>x{s.reps}</span>
+                      <span className="sp">{s.rpe ? `RPE ${s.rpe}` : ''}</span>
+                      {s.failed && <span style={{ color: 'var(--fail)', fontSize: '.7em', fontWeight: 700 }}>F</span>}
+                    </div>
+                  ))}
                 </div>
               ))}
             </div>
-          ))}
+          )}
         </>
       )}
 

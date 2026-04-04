@@ -65,9 +65,9 @@ function WorkoutHistory({ cycles, ul }) {
         <div className="hc-title">{tpl?.label || d.templateId}</div>
         <div className="hc-meta"><span>{dur}</span><span>Vol: {vol.toLocaleString()} {ul}</span></div>
         {amI && <div className="hc-amrap">{amI}</div>}
-        {openIdx === i && d.exercises && (
+        {openIdx === i && (
           <div className="hc-det open">
-            {d.exercises.map((ex, ei) => (
+            {d.exercises?.map((ex, ei) => (
               <div key={ei}>
                 <div style={{ fontWeight: 600, marginTop: 4, color: 'var(--accent)' }}>{ex.name}</div>
                 {ex.sets.map((s, j) => (
@@ -80,6 +80,24 @@ function WorkoutHistory({ cycles, ul }) {
                 ))}
               </div>
             ))}
+            {d.accessories?.length > 0 && (
+              <>
+                <div style={{ fontSize: '.7em', color: 'var(--dim)', marginTop: 8, textTransform: 'uppercase', fontWeight: 600 }}>Accessories</div>
+                {d.accessories.map((acc, ai) => (
+                  <div key={ai}>
+                    <div style={{ fontWeight: 600, marginTop: 4, color: 'var(--dim)' }}>{acc.name}</div>
+                    {acc.sets.map((s, j) => (
+                      <div key={j} className="hc-dr">
+                        <span>#{j + 1}</span>
+                        <span>{s.weight || 0}x{s.reps}</span>
+                        <span>{s.rpe ? `RPE ${s.rpe}` : ''}</span>
+                        {s.failed && <span style={{ color: 'var(--fail)' }}>F</span>}
+                      </div>
+                    ))}
+                  </div>
+                ))}
+              </>
+            )}
           </div>
         )}
       </div>
